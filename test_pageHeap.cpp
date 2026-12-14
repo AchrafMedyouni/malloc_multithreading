@@ -3,7 +3,6 @@
 #include <cstdio>
 #include <random>
 #include <vector>
-#include "os_memory.hpp"
 #include "page_heap.hpp"
 
 static PageHeap heap;        // global: its arrays are too big for the stack
