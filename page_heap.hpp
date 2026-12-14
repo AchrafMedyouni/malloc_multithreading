@@ -25,6 +25,8 @@ class PageHeap {
         void free_span(Span* span); 
         Span* span_of(void* ptr);
         void* addr_of(Span* span);
+        bool check() const;
+        size_t free_page_count() const;
     private: 
         Span spans_[kNumPages];
         char* base_ = nullptr; 

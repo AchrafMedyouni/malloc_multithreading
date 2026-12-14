@@ -43,6 +43,7 @@ void PageHeap::set_owner(size_t start, size_t n) {
 }
 
 void PageHeap::init(void* base, size_t len) {
+    //arena size must be the same as the len that we initialize the page heap with 
     assert(base != nullptr && "base is not a null ptr"); 
     assert(len == arenaSize && "len must be equal to the arena size"); 
 
@@ -134,5 +135,40 @@ void* PageHeap::addr_of(Span* span) {
     return addr;
 }
 
+bool PageHeap::check() const { 
+    const Span* curr = &spans_[0];
+    size_t i{0}; 
+    int free_count{0};
+    while (i < kNumPages) {
+        for(size_t j{i}; j < i + curr->num_pages; ++j){
+            assert(page_to_span_[j] == i && "pages not assigned correctly");
+        }
+        if (curr != nullptr && curr->free) {
+            free_count += 1;
+            if (i+curr->num_pages<kNumPages) assert( !spans_[i+curr->num_pages].free && "adjacent spans are free: merge failed");
+            if (i > 0) assert(!spans_[page_to_span_[i-1]].free && "adjacent spans are free: merge failed");
+        }
+        i += curr -> num_pages; 
+        curr = &spans_[i];
+    }
+    assert(i == kNumPages && "don't land on kNumPages: arena isn't tiled correctly");
 
+    Span* free_ptr = free_list_; 
+    if (free_ptr) assert(free_ptr -> prev == nullptr && "the head has a previous pointer");
+    while (free_ptr != nullptr) {
+        free_count -= 1;
+        assert(free_ptr->free && "pointer in the free list not free");
+        if (free_ptr->next) assert(free_ptr -> next -> prev == free_ptr && "linked list has dangling pointers");
+        free_ptr = free_ptr -> next;
+    }
+    assert(free_count == 0 && "number of free spans is different between all spans and free list");
+    return true;
+
+}
+
+size_t PageHeap::free_page_count() const {
+    size_t n = 0;
+    for (const Span* s = free_list_; s != nullptr; s = s->next) n += s->num_pages;
+    return n;
+}
 
