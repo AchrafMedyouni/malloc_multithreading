@@ -2,7 +2,7 @@
 
 void CentralList::init(size_t idx, PageHeap* heap){
     assert(heap != nullptr && "heap can't be empty");
-    assert(idx < kNumPages && "idx must be valid");
+    assert(idx < sizeClass::kNumClasses && "idx must be valid");
     head_ = nullptr; 
     count_ = 0; 
     heap_ = heap; 
@@ -17,6 +17,8 @@ bool CentralList::refill() {
     if (new_span == nullptr) {
         return false;
     }
+    new_span -> size_class = idx_;
+
     // cutting the batch into free block and adding them to head
     //insert at the start of the block list
     char* base = static_cast<char*>(heap_ -> addr_of(new_span));
@@ -41,13 +43,14 @@ bool CentralList::refill() {
 size_t CentralList::take_batch(FreeBlock*& out, size_t n) { 
     std::lock_guard<std::mutex> lock(mtx_);
     while (count_ < n && refill()) {}
-    if (head_ == nullptr) {
+    if (head_ == nullptr or n == 0) {
         out = nullptr;
         return 0;
     }
+
     size_t k = std::min(n, count_);
     FreeBlock* curr = head_;
-    for (size_t i{0}; i < k; ++i){
+    for (size_t i{0}; i < k-1; ++i){
         curr = curr -> next;
     }
     out = head_;
