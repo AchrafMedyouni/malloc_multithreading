@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <mutex>
+#include <cassert>
 #include "os_memory.hpp"
 #include "size_classes.hpp"
 
